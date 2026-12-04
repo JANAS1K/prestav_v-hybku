@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="sk" id="hl"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Prestav výhybku</title>
+<style>
+:root{--bg:#EAF1F8;--dark:#23304A;--acc:#D6343A;--soft:#8FB6D9;--gold:#F2A33A;--note:#D5E6EE;--txt:#1b2433;--card:#fff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1626;--txt:#e8eef7;--card:#1a2540;--note:#22304d}}
+:root[data-theme="dark"]{--bg:#0f1626;--txt:#e8eef7;--card:#1a2540;--note:#22304d}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--txt);font-family:Georgia,'Times New Roman',serif}
+.w{max-width:440px;margin:0 auto;padding:12px}
+.hd{background:var(--dark);color:#fff;border-bottom:6px solid var(--acc);border-radius:10px;text-align:center;padding:16px 10px 14px;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+.hd small{display:block;font-family:Menlo,Consolas,monospace;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--soft)}
+.hd b{display:block;font-size:32px;margin:3px 0}
+.rules{background:var(--card);border-radius:10px;margin:12px 0;padding:10px 14px;font-size:15px;line-height:1.45;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.rules div{display:flex;gap:10px;align-items:flex-start;margin:6px 0}
+.rules i{flex:none;width:24px;height:24px;border-radius:50%;background:var(--acc);color:#fff;font:bold 13px/24px Menlo,monospace;text-align:center;font-style:normal}
+.map{background:var(--dark);border-radius:12px;padding:3px;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+svg{display:block;width:100%;height:auto;touch-action:manipulation;user-select:none;border-radius:10px}
+.bar{display:flex;gap:8px;margin:12px 0 8px}
+button{font:bold 16px Georgia,serif;padding:14px 8px;border:0;border-radius:10px;cursor:pointer;box-shadow:0 3px 0 rgba(0,0,0,.25)}
+button:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.25)}
+#nx{flex:2;background:var(--acc);color:#fff}#au{flex:1.3;background:var(--gold);color:#2A1A05}#rs{flex:1;background:var(--soft);color:#13202f}
+button:disabled{opacity:.45}
+.chip{display:inline-block;background:var(--dark);color:#fff;font:bold 12px Menlo,monospace;letter-spacing:.1em;padding:3px 9px;border-radius:20px;margin-bottom:5px}
+.st{background:var(--note);border-left:6px solid var(--acc);padding:10px 14px;border-radius:4px;font-size:15px;min-height:46px}
+.tk{display:none;margin:14px 0;background:var(--card);border:2px dashed var(--dark);border-radius:12px;padding:10px;text-align:center;position:relative}
+.tk small{font:11px Menlo,monospace;letter-spacing:.14em;text-transform:uppercase;opacity:.7}
+.tk b{display:block;font:bold 38px Menlo,Consolas,monospace;letter-spacing:.22em;color:var(--acc);margin:4px 0}
+.sw{cursor:pointer}
+.ring{animation:pl 1.4s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes pl{0%,100%{transform:scale(1);opacity:.9}50%{transform:scale(1.35);opacity:.2}}
+@keyframes pop{0%{transform:scale(.3);opacity:0}60%{transform:scale(1.5);opacity:1}100%{transform:scale(1.1);opacity:1}}
+.boom{animation:pop .5s ease-out;transform-box:fill-box;transform-origin:center}
+</style></head><body><div class="w">
+<div class="hd" style="position:relative"><button id="lg" style="position:absolute;top:8px;right:8px;flex:none;padding:5px 11px;font-size:12px;background:var(--soft);color:#13202f">EN</button><small>Mystery · Petržalka</small><b id="ttl"></b><small>Starý most · Sad Janka Kráľa</small></div>
+<div class="rules">
+<div><i>1</i><span id="r1"></span></div>
+<div><i>2</i><span id="r2"></span></div>
+<div><i>3</i><span id="r3"></span></div>
+<div><i>4</i><span id="r4"></span></div></div>
+<div class="map"><svg id="s" viewBox="0 0 360 700" xmlns="http://www.w3.org/2000/svg"></svg></div>
+<div class="bar"><button id="nx"></button><button id="au">⏩ Auto</button><button id="rs">↺</button></div>
+<div class="bar" style="margin-top:0"><button id="hn" style="flex:1;background:var(--note);color:var(--txt)"></button></div>
+<div class="st"><span class="chip" id="tick">KROK 0</span><div id="msg">Nastav výhybky a stlač Krok.</div></div>
+<div class="tk" id="tk"><small id="tk1"></small><b id="code"></b><small id="tk2"></small></div>
+</div>
+<script>
+(function(){
+//CORE
+var W=5,L=3,XS=function(c){return 40+70*c},YS=[34,150,290,430,560];
+var SLOW={};[[1,0,1],[1,1,0],[1,2,0],[2,0,0],[2,1,0],[2,1,1],[2,2,1],[2,4,0],[2,4,1],[3,1,0],[3,2,0],[3,3,1]].forEach(function(a){SLOW[a.join(',')]=1});
+var T=[{l:'1',d:0,ok:[0,1,2]},{l:'3',d:0,ok:[2,3,4]},{l:'4',d:1,ok:[1,4]},{l:'5',d:0,ok:[1,2,4]},{l:'9',d:0,ok:[1,4]}];
+var st={};for(var l=1;l<=L;l++)for(var c=0;c<W;c++)st[l+'_'+c]=0;
+function tg(l,c,o){if(!o)return c;var d=(c+l)%2===0?1:-1,c1=c+d;if(c1<0||c1>=W)c1=c-d;return c1}
+function sim(){var P=T.map(function(t,i){var p=[['E'+i,t.d]],c=i,tk=t.d+1;
+  for(var l=1;l<=L;l++){var o=st[l+'_'+c],c2=tg(l,c,o);p.push(['S'+l+'_'+c,tk]);
+   if(SLOW[[l,c,o].join(',')]){p.push(['M'+l+'_'+c+'_'+o,tk+1]);tk+=2}else tk++;c=c2}
+  p.push(['X'+c,tk]);return p});
+ var occ={},co=null,end=0;
+ P.forEach(function(p,i){end=Math.max(end,p[p.length-1][1]);p.forEach(function(q){var r=q[0][0]==='X'?10:1;for(var u=0;u<r;u++){var key=q[0]+'@'+(q[1]+u);(occ[key]=occ[key]||[]).push(i)}})});
+ Object.keys(occ).forEach(function(q){if(occ[q].length>1){var c=+q.split('@')[1];if(!co||c<co.t)co={t:c,n:q.split('@')[0],who:occ[q]}}});
+ return{P:P,co:co,end:co?co.t:end}}
+//ENDCORE
+var LG=/^(sk|cs)/i.test(navigator.language||'sk')?'sk':'en';
+var D={sk:{ttl:'🚋 Prestav výhybku',r1:'Ťukni na výhybku a prestav ju vľavo alebo vpravo.',r2:'Päť liniek ide po <b>krokoch</b>. Niektoré vyrážajú neskôr. Na zlatej zastávke na trati električka zdrží o krok navyše.',r3:'Dve električky nesmú byť v rovnakom bode v rovnakom kroku.',r4:'Každá linka musí zastaviť na nástupišti, kde je uvedená.',tk1:'Cestovný lístok · Kód',tk2:'Zadaj do overovača',nx:'Krok ▶',au:'⏩ Auto',st:'⏸ Stop',hn:'💡 Nápoveda',step:'KROK',m0:'Nastav výhybky a stlač Krok.',mm:'Električky sa pohli…',mc:'Zrážka! Linky {x} sa stretli. Prestav výhybky a skús znova.',mb:'Bez zrážky, ale linka {x} stojí na nesprávnom nástupišti. Prestav výhybky.',ok:'Všetko sedí! Päť liniek došlo bez zrážky.',mn:'Pozri, kde stoja. Pokračuj ďalším krokom.',mh:'Nápoveda: jedna výhybka je správne nastavená a zamknutá (zelený krúžok).',and:' a ',lg:'EN'},
+en:{ttl:'🚋 Set the Switch',r1:'Tap a switch to flip it left or right.',r2:'Five lines move in <b>steps</b>. Some start later. At a golden stop on the track a tram waits one extra step.',r3:'Two trams must never be on the same spot in the same step.',r4:'Each line must stop at a platform where it is listed.',tk1:'Tram ticket · Code',tk2:'Enter it into the checker',nx:'Step ▶',au:'⏩ Auto',st:'⏸ Stop',hn:'💡 Hint',step:'STEP',m0:'Set the switches and press Step.',mm:'The trams are moving…',mc:'Crash! Lines {x} collided. Change the switches and try again.',mb:'No crash, but line {x} ended at the wrong platform. Change the switches.',ok:'All set! Five lines arrived without a collision.',mn:'See where they stand. Take the next step.',mh:'Hint: one switch is set correctly and locked (green ring).',and:' and ',lg:'SK'}};
+function t(k){return D[LG][k]}
+function applyLang(){document.getElementById('hl').lang=LG;['ttl','r1','r2','r3','r4','tk1','tk2'].forEach(function(i){document.getElementById(i).innerHTML=t(i)});
+ document.getElementById('nx').textContent=t('nx');document.getElementById('lg').textContent=t('lg');document.title=LG==='sk'?'Prestav výhybku':'Set the Switch'}
+var NM=['Gessayova','Zrkadlový háj','Pajštúnska','Veľký Draždiak','Lúčanka'];
+var lk={},hints=1,SOL=null,k=0,busy=false,auto=false,dead=false,R,tr=[],NS='http://www.w3.org/2000/svg';
+var s=document.getElementById('s');
+function el(t,a,p){var e=document.createElementNS(NS,t);for(var q in a)e.setAttribute(q,a[q]);(p||s).appendChild(e);return e}
+function $(i){return document.getElementById(i)}
+function lc(n){var m=n.match(/\d+/g).map(Number),t=n[0];
+ if(t==='E')return[XS(m[0]),YS[0]];if(t==='X')return[XS(m[0]),YS[4]];if(t==='S')return[XS(m[1]),YS[m[0]]];
+ var a=lc('S'+m[0]+'_'+m[1]),b=lc((m[0]===L?'X':'S'+(m[0]+1)+'_')+tg(m[0],m[1],m[2]));return[(a[0]+b[0])/2,(a[1]+b[1])/2]}
+function at(i,c){var p=R.P[i],n=p[0][0];p.forEach(function(q){if(q[1]<=c)n=q[0]});return n}
+function scene(){
+ var d=el('defs',{});var g=el('linearGradient',{id:'sk',x1:0,y1:0,x2:0,y2:1},d);
+ el('stop',{offset:0,'stop-color':'#16213a'},g);el('stop',{offset:1,'stop-color':'#2d4263'},g);
+ el('rect',{width:360,height:700,fill:'url(#sk)'});
+ el('rect',{x:0,y:92,width:360,height:608,fill:'#1f3d3a'});el('rect',{x:0,y:650,width:360,height:50,fill:'#18302e'});
+ [[0,38,22],[26,30,30],[60,26,18],[90,34,26],[130,28,32],[166,40,20],[212,26,28],[244,34,22],[284,30,30],[318,42,24]].forEach(function(b,i){el('rect',{x:b[0],y:36-b[2],width:b[1]-3,height:b[2],fill:'#0e1627'});
+  for(var w=0;w<3;w++)el('rect',{x:b[0]+4+w*8,y:40-b[2],width:3,height:3,fill:(i+w)%3?'#F2A33A':'#35476b'})});
+ el('rect',{x:0,y:58,width:360,height:30,fill:'#1c4b74'});
+ for(var x=6;x<360;x+=34)el('path',{d:'M'+x+' 66q6 -3 12 0t12 0',stroke:'#3f7fb0','stroke-width':1.2,fill:'none'});
+ el('rect',{x:0,y:54,width:360,height:38,fill:'#4a5a76',opacity:.92});el('path',{d:'M0 56h360M0 90h360',stroke:'#9db0cc','stroke-width':2});
+ var z='M0 90';for(var x=0;x<=360;x+=20)z+='L'+x+' '+(x/20%2?58:90);
+ el('path',{d:z,stroke:'#7d8fae','stroke-width':1.3,fill:'none'});
+ el('text',{x:352,y:50,'text-anchor':'end','font-size':8.5,fill:'#9db0cc','font-family':'Menlo,monospace'}).textContent='STARÝ MOST · DUNAJ';
+ el('text',{x:8,y:13,'font-size':9,fill:'#8FB6D9','font-family':'Menlo,monospace'}).textContent='▼ Z CENTRA';
+ [[8,230],[352,250],[10,380],[350,400],[8,520],[352,500]].forEach(function(t){el('circle',{cx:t[0],cy:t[1],r:10,fill:'#2f6b4f'});el('circle',{cx:t[0]-2,cy:t[1]-2,r:6,fill:'#3a8560'})});
+ for(var x=14;x<360;x+=44){el('rect',{x:x,y:664,width:30,height:36,fill:'#7c8ba3'});for(var w=0;w<3;w++)for(var h=0;h<3;h++)el('rect',{x:x+4+w*9,y:668+h*10,width:4,height:5,fill:(x+w+h)%3?'#F2A33A':'#2d3b57'})}
+ el('text',{x:180,y:660,'text-anchor':'middle','font-size':9,fill:'#a9d9c0','font-family':'Menlo,monospace'}).textContent='P E T R Ž A L K A';
+}
+function rail(A,B,on){var dx=B[0]-A[0],dy=B[1]-A[1],Ln=Math.sqrt(dx*dx+dy*dy),nx=-dy/Ln*3,ny=dx/Ln*3;
+ el('line',{x1:A[0],y1:A[1],x2:B[0],y2:B[1],stroke:on?'#5b6b88':'#34425e','stroke-width':on?11:7,'stroke-linecap':'round'});
+ el('line',{x1:A[0],y1:A[1],x2:B[0],y2:B[1],stroke:on?'#9a7b55':'#4d4a46','stroke-width':on?9:5,'stroke-dasharray':'2 5'});
+ [1,-1].forEach(function(m){el('line',{x1:A[0]+nx*m,y1:A[1]+ny*m,x2:B[0]+nx*m,y2:B[1]+ny*m,stroke:on?'#E9EEF6':'#76839c','stroke-width':on?1.7:1.1})})}
+function build(){s.innerHTML='';scene();
+ var off=[],on=[];
+ for(var c=0;c<W;c++)on.push([lc('E'+c),lc('S1_'+c)]);
+ for(var l=1;l<=L;l++)for(c=0;c<W;c++)[0,1].forEach(function(o){var c2=tg(l,c,o);(st[l+'_'+c]===o?on:off).push([lc('S'+l+'_'+c),lc((l===L?'X':'S'+(l+1)+'_')+c2),SLOW[[l,c,o].join(',')]?lc('M'+l+'_'+c+'_'+o):0])});
+ off.forEach(function(e){rail(e[0],e[1],false)});on.forEach(function(e){rail(e[0],e[1],true)});
+ off.concat(on).forEach(function(e){if(e[2]){el('rect',{x:e[2][0]-8,y:e[2][1]-4,width:16,height:8,rx:3,fill:'#F2A33A',stroke:'#2A1A05','stroke-width':1})}});
+ for(c=0;c<W;c++){var p=lc('X'+c);
+  el('rect',{x:p[0]-27,y:p[1]-7,width:54,height:14,rx:4,fill:'#8FB6D9',stroke:'#fff','stroke-width':1.5});
+  var w=NM[c].split(' ');[0,1].forEach(function(i){if(w[i])el('text',{x:p[0],y:p[1]+24+i*11,'text-anchor':'middle','font-size':9.5,fill:'#fff','font-family':'Georgia,serif'}).textContent=w[i]});
+  var cc=c,ls=T.filter(function(t){return t.ok.indexOf(cc)>-1}).map(function(t){return t.l});
+  el('text',{x:p[0],y:p[1]+(w[1]?49:38),'text-anchor':'middle','font-size':10,'font-weight':'bold',fill:'#F2A33A','font-family':'Menlo,monospace'}).textContent=ls.join('·')}
+ for(l=1;l<=L;l++)for(c=0;c<W;c++)(function(l,c){var q=lc('S'+l+'_'+c),o=st[l+'_'+c],t=lc((l===L?'X':'S'+(l+1)+'_')+tg(l,c,o)),a=Math.atan2(t[1]-q[1],t[0]-q[0])*180/Math.PI+90,g=el('g',{'class':'sw'});
+  var lkd=lk[l+'_'+c];if(k===0&&!lkd)el('circle',{cx:q[0],cy:q[1],r:13,fill:'none',stroke:'#F2A33A','stroke-width':2,'class':'ring'},g);if(lkd)el('circle',{cx:q[0],cy:q[1],r:15,fill:'none',stroke:'#4ADE80','stroke-width':3.5},g);
+  el('circle',{cx:q[0],cy:q[1],r:11,fill:'#101a2e',stroke:'#F2A33A','stroke-width':2.5},g);
+  el('polygon',{points:'0,-7 5.5,5 0,2.5 -5.5,5',fill:'#F2A33A',transform:'translate('+q[0]+','+q[1]+') rotate('+a+')'},g);
+  g.addEventListener('click',function(){if(busy||lk[l+'_'+c])return;st[l+'_'+c]^=1;reset()})})(l,c);
+ tr=T.map(function(t,i){var g=el('g',{}),b=el('g',{},g);
+  el('rect',{x:-13,y:-5.5,width:26,height:11,rx:4,fill:'#D6343A',stroke:'#fff','stroke-width':1.5},b);
+  el('rect',{x:-13,y:-.8,width:26,height:2,fill:'#fff',opacity:.85},b);
+  [-9,-3,3].forEach(function(x){el('rect',{x:x,y:-4,width:5,height:2.6,rx:.8,fill:'#CFE6F7'},b)});
+  el('circle',{cx:12,cy:0,r:1.8,fill:'#FFE27A'},b);
+  el('circle',{cx:0,cy:-15,r:7.5,fill:'#fff',stroke:'#D6343A','stroke-width':2},g);
+  el('text',{x:0,y:-11.3,'text-anchor':'middle','font-size':10.5,'font-weight':'bold',fill:'#D6343A','font-family':'Menlo,monospace'},g).textContent=t.l;
+  var o={g:g,b:b,a:90};put(o,lc(at(i,k)),null);return o})}
+function put(o,p,a){if(a!==null)o.a=a;o.g.setAttribute('transform','translate('+p[0]+','+p[1]+')');o.b.setAttribute('transform','rotate('+o.a+')')}
+function ang(a,b){return Math.atan2(b[1]-a[1],b[0]-a[0])*180/Math.PI}
+function step(){if(busy||dead||k>=R.end)return;busy=true;var from=[],to=[],c0=k;k++;
+ T.forEach(function(t,i){from.push(lc(at(i,c0)));to.push(lc(at(i,k)))});
+ $('tick').textContent=t('step')+' '+k;$('msg').textContent=t('mm');
+ var t0=performance.now(),D=650;
+ (function f(now){var u=Math.min(1,(now-t0)/D),e=u<.5?2*u*u:1-Math.pow(-2*u+2,2)/2;
+  tr.forEach(function(o,i){var a=from[i],b=to[i];put(o,[a[0]+(b[0]-a[0])*e,a[1]+(b[1]-a[1])*e],(a[0]!==b[0]||a[1]!==b[1])?ang(a,b):o.a)});
+  if(u<1)requestAnimationFrame(f);else done()})(t0)}
+function done(){busy=false;
+ if(R.co&&k===R.co.t){dead=true;auto=false;var c=lc(R.co.n);el('text',{x:c[0],y:c[1]+10,'text-anchor':'middle','font-size':34,'class':'boom'}).textContent='💥';
+  $('msg').textContent=t('mc').replace('{x}',R.co.who.map(function(i){return T[i].l}).join(t('and')));ui();return}
+ if(k===R.end){var bad=[];T.forEach(function(t,i){var p=R.P[i];if(t.ok.indexOf(+p[p.length-1][0][1])<0)bad.push(t.l)});auto=false;dead=true;
+  if(bad.length){$('msg').textContent=t('mb').replace('{x}',bad.join(', '));ui();return}
+  var code='';T.forEach(function(t,i){var p=R.P[i],l=p[p.length-1];code+=(+l[0][1]+1)});
+  $('msg').textContent=t('ok');$('code').textContent=code;$('tk').style.display='block';ui();return}
+ $('msg').textContent=t('mn');ui();if(auto)setTimeout(step,250)}
+function ui(){$('nx').disabled=dead||k>=R.end;$('au').textContent=auto?t('st'):t('au');$('hn').textContent=t('hn')+' ('+hints+')'}
+function reset(){k=0;busy=false;auto=false;dead=false;R=sim();$('tk').style.display='none';$('tick').textContent=t('step')+' 0';$('msg').textContent=t('m0');build();ui()}
+function getSol(){if(SOL)return SOL;var keys=Object.keys(st),save=JSON.stringify(st),r,sol=null;
+ for(var m=0;m<32768&&!sol;m++){keys.forEach(function(q,i){st[q]=(m>>i)&1});r=sim();if(r.co)continue;
+  if(T.some(function(t,i){var p=r.P[i];return t.ok.indexOf(+p[p.length-1][0][1])<0}))continue;
+  var u=[];r.P.forEach(function(p){p.forEach(function(q){if(q[0][0]==='S'&&u.indexOf(q[0].slice(1))<0)u.push(q[0].slice(1))})});
+  sol={s:JSON.parse(JSON.stringify(st)),u:u}}
+ st=JSON.parse(save);SOL=sol;return sol}
+function hint(){if(busy||hints<=0)return;var S=getSol(),cand=[];
+ [2,1,3].forEach(function(l){S.u.forEach(function(u){if(+u[0]===l&&!lk[u])cand.push(u)})});if(!cand.length)return;
+ var u=cand[0];st[u]=S.s[u];lk[u]=1;hints--;reset();
+ $('hn').disabled=hints<=0;
+ $('msg').textContent=t('mh')}
+$('hn').onclick=hint;
+$('nx').onclick=step;$('rs').onclick=function(){if(!busy)reset()};
+$('au').onclick=function(){if(dead)return;auto=!auto;ui();if(auto)step()};
+$('lg').onclick=function(){LG=LG==='sk'?'en':'sk';applyLang();reset()};
+applyLang();reset();
+})();
+</script></body></html>
